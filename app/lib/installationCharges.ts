@@ -34,8 +34,12 @@ export interface InstallationChargePage {
   can_create: boolean;
 }
 
-export function installationChargesEnabled(user: AuthUser | null, isDemo: boolean, flag: string | undefined): boolean {
-  return (flag ?? 'true') === 'true' && !isDemo && user?.id === 597 && user.role === 'reseller';
+/** Any reseller account (owner or staff); the API scopes it to their own customers.
+ * `flag` is the build-time kill switch: NEXT_PUBLIC_INSTALLATION_CHARGES_ENABLED, or the
+ * legacy NEXT_PUBLIC_TECHMID_INSTALLATION_CHARGES_ENABLED; either set to anything but
+ * 'true' hides the card. */
+export function installationChargesEnabled(user: AuthUser | null, isDemo: boolean, ...flags: (string | undefined)[]): boolean {
+  return flags.every(flag => (flag ?? 'true') === 'true') && !isDemo && !!user && user.role === 'reseller';
 }
 
 /** Parse decimal text, never round a floating-point currency calculation. */

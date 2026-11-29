@@ -6,11 +6,17 @@ const owner: AuthUser = { id: 597, role: 'reseller', email: 'owner@example.test'
 afterEach(() => vi.unstubAllGlobals());
 
 describe('installation tracking boundaries', () => {
-  it('defaults on for the verified reseller outside demo and supports an explicit off switch', () => {
+  it('defaults on for every reseller outside demo and supports an explicit off switch', () => {
     expect(installationChargesEnabled(owner, false, 'true')).toBe(true);
     expect(installationChargesEnabled(owner, false, undefined)).toBe(true);
+    expect(installationChargesEnabled(owner, false, undefined, undefined)).toBe(true);
     for (const flag of ['', 'false', 'TRUE']) expect(installationChargesEnabled(owner, false, flag)).toBe(false);
-    expect(installationChargesEnabled({ ...owner, id: 598 }, false, 'true')).toBe(false);
+    // Either the generic or the legacy Techmid flag switches it off.
+    expect(installationChargesEnabled(owner, false, 'false', undefined)).toBe(false);
+    expect(installationChargesEnabled(owner, false, undefined, 'false')).toBe(false);
+    expect(installationChargesEnabled({ ...owner, id: 598 }, false, 'true')).toBe(true);
+    expect(installationChargesEnabled({ ...owner, id: 7 }, false, undefined, undefined)).toBe(true);
+    expect(installationChargesEnabled(null, false, 'true')).toBe(false);
     expect(installationChargesEnabled({ ...owner, role: 'admin' }, false, 'true')).toBe(false);
     expect(installationChargesEnabled(owner, true, 'true')).toBe(false);
   });

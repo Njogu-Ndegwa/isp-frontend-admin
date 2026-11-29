@@ -15,11 +15,11 @@ const labels = { charge: 'Installation charge', external_payment: 'External paym
 export default function InstallationChargesCard({ customerId }: { customerId: number }) {
   const { user, isDemo } = useAuth();
   const { can } = usePermissions();
-  if (!installationChargesEnabled(user, isDemo, process.env.NEXT_PUBLIC_TECHMID_INSTALLATION_CHARGES_ENABLED) || !can('customers.view')) return null;
-  return <ChargeLedger key={`${user!.id}:${customerId}`} customerId={customerId} canWrite={!user?.staff && !user?.account_admin} />;
+  if (!installationChargesEnabled(user, isDemo, process.env.NEXT_PUBLIC_INSTALLATION_CHARGES_ENABLED, process.env.NEXT_PUBLIC_TECHMID_INSTALLATION_CHARGES_ENABLED) || !can('customers.view')) return null;
+  return <ChargeLedger key={`${user!.id}:${customerId}`} ownerId={user!.id} customerId={customerId} canWrite={!user?.staff && !user?.account_admin} />;
 }
 
-function ChargeLedger({ customerId, canWrite }: { customerId: number; canWrite: boolean }) {
+function ChargeLedger({ ownerId, customerId, canWrite }: { ownerId: number; customerId: number; canWrite: boolean }) {
   const [charges, setCharges] = useState<InstallationCharge[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [canCreate, setCanCreate] = useState(false);
@@ -37,7 +37,7 @@ function ChargeLedger({ customerId, canWrite }: { customerId: number; canWrite: 
   const loadingRef = useRef(false);
   const loadVersion = useRef(0);
   const mounted = useRef(true);
-  const scope = `597:${customerId}`;
+  const scope = `${ownerId}:${customerId}`;
   const attemptStorageKey = `installation-charge-attempt:${scope}`;
 
   async function load(offset = 0) {
