@@ -140,8 +140,16 @@ test('staff account admin reads only, pagination works, and old debt stays visib
   expect(reads.some(r => r.includes('offset=50'))).toBe(true); expect(writes).toEqual([]);
 });
 
-test('another reseller never requests the ledger', async ({ page }) => {
+test('any reseller account gets the ledger for its own customer', async ({ page }) => {
   const { reads } = await setup(page, { user: { ...OWNER, id: 7 } });
+  await page.goto('/customers/301'); const ledger = page.getByRole('region', { name: 'Installation charges' });
+  await expect(ledger.getByText('Cable installation').first()).toBeVisible();
+  await expect(ledger.getByRole('button', { name: 'Add installation charge' })).toBeVisible();
+  expect(reads.length).toBeGreaterThan(0);
+});
+
+test('a platform admin never requests the ledger', async ({ page }) => {
+  const { reads } = await setup(page, { user: { ...OWNER, id: 1, role: 'admin' } });
   await page.goto('/customers/301'); await expect(page.getByRole('heading', { name: 'Test customer', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Installation charges' })).toHaveCount(0); expect(reads).toEqual([]);
 });
