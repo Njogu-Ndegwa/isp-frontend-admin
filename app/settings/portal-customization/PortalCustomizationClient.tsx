@@ -555,6 +555,11 @@ export default function PortalCustomizationPage() {
               link: { href: '/ads', text: 'Manage your ads' },
             },
             { key: 'show_plan_speed' as const, label: 'Show Plan Speed', desc: 'Display download/upload speed on each plan card' },
+            {
+              key: 'count_online_time_only' as const,
+              label: 'Count only time online',
+              desc: 'Hotspot plans use time only while the customer is connected. If they leave and come back, the rest of their time is still there. Off: plans run on the clock from payment.',
+            },
           ].map((toggle) => (
             <label
               key={toggle.key}
