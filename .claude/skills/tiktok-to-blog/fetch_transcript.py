@@ -68,6 +68,9 @@ def from_tiktok(url: str, keep_media_dir: Path | None = None) -> dict:
             "subtitleslangs": ["en", "en-US", "eng"],
             "quiet": True,
             "no_warnings": True,
+            # "quiet" alone still prints download progress to stdout, which
+            # corrupts the JSON this script prints there.
+            "noprogress": True,
         }
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)
@@ -129,6 +132,8 @@ def main() -> None:
         result = from_file(Path(target))
     else:
         result = from_tiktok(target, keep_media_dir)
+    # Captions carry emoji; Windows consoles default to cp1252 and crash on them.
+    sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
