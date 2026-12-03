@@ -4548,6 +4548,7 @@ class ApiClient {
           featured_plan_ids: null,
           show_plan_speed: true,
           plan_sort_order: 'default',
+          count_online_time_only: false,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         },
