@@ -21,6 +21,7 @@ import { PageLoader } from '../../components/LoadingSpinner';
 import { useAlert } from '../../context/AlertContext';
 import { useAuth } from '../../context/AuthContext';
 import { previewAdsFor } from './previewAds';
+import OnlineTimePlanPicker from './OnlineTimePlanPicker';
 import CustomerLinksSection from './CustomerLinksSection';
 
 const THEME_OPTIONS: { value: PortalColorTheme; label: string; color: string }[] = [
@@ -587,6 +588,13 @@ export default function PortalCustomizationPage() {
               />
             </label>
           ))}
+          {!!current('count_online_time_only') && (
+            <OnlineTimePlanPicker
+              plans={plans}
+              value={current('online_time_plan_ids') as number[] | null | undefined}
+              onChange={(ids) => markChange('online_time_plan_ids', ids)}
+            />
+          )}
         </div>
       </section>
 

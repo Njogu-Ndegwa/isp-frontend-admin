@@ -1548,6 +1548,8 @@ export interface PublicPortalSettings {
   show_plan_speed?: boolean;
   plan_sort_order?: PortalPlanSortOrder;
   count_online_time_only?: boolean;
+  /** Plans online time applies to; null = every hotspot plan. */
+  online_time_plan_ids?: number[] | null;
 }
 
 export interface PublicPortalResponse {
@@ -6128,6 +6130,8 @@ export interface PortalSettings {
   plan_sort_order: PortalPlanSortOrder;
   /** Hotspot plans count only the time the customer's device is on the network. */
   count_online_time_only?: boolean;
+  /** Plans online time applies to; null = every hotspot plan. */
+  online_time_plan_ids?: number[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -6168,6 +6172,8 @@ export interface UpdatePortalSettingsRequest {
   show_plan_speed?: boolean;
   plan_sort_order?: PortalPlanSortOrder;
   count_online_time_only?: boolean;
+  /** Plans online time applies to; null = every hotspot plan. */
+  online_time_plan_ids?: number[] | null;
 }
 
 export interface UpdatePortalSettingsResponse {
