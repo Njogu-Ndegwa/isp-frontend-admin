@@ -22,6 +22,7 @@ import { useAlert } from '../../context/AlertContext';
 import { useAuth } from '../../context/AuthContext';
 import { previewAdsFor } from './previewAds';
 import OnlineTimePlanPicker from './OnlineTimePlanPicker';
+import CustomerLinksSection from './CustomerLinksSection';
 
 const THEME_OPTIONS: { value: PortalColorTheme; label: string; color: string }[] = [
   { value: 'sunset_orange', label: 'Sunset Orange', color: '#E85D04' },
@@ -630,6 +631,9 @@ export default function PortalCustomizationPage() {
           </div>
         </div>
       </section>
+
+      {/* Customer links */}
+      <CustomerLinksSection supportPhone={current('portal_support_phone') as string | null} />
 
       {/* Language */}
       <section className="rounded-2xl bg-background-secondary border border-border overflow-hidden">
