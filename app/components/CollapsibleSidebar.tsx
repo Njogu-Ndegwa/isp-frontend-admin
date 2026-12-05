@@ -432,6 +432,15 @@ export const adminNavGroups: NavGroup[] = [
         ),
       },
       {
+        name: 'Payout reversals',
+        href: '/admin/payout-reversals',
+        icon: (
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+          </svg>
+        ),
+      },
+      {
         name: 'Messaging',
         href: '/admin/messaging',
         icon: (
