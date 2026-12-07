@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { useAlert } from '../../context/AlertContext';
 import { useT } from '../../lib/i18n';
 import { formatDateGMT3 } from '../../lib/dateUtils';
-import { canPause, canResume, formatPausedRemaining, supportsPause } from '../../lib/customerPause';
+import { canPause, canResume, canResumeSuspended, formatPausedRemaining, supportsPause } from '../../lib/customerPause';
 import type { Customer, PauseCustomerResponse } from '../../lib/types';
 import PauseCustomerModal, { resumeAlert } from '../../components/PauseCustomerModal';
 
@@ -31,6 +31,11 @@ export default function SubscriptionPauseCard({
 
   if (!supportsPause(customer)) return null;
   const paused = canResume(customer);
+  // Deactivated PPPoE with paid time left. (Static IP shows its own
+  // "Resume remaining access" in StaticIpPanel.)
+  const deactivatedWithTime = !paused
+    && (customer.connection_type ?? customer.plan?.connection_type) === 'pppoe'
+    && canResumeSuspended(customer);
   const name = customer.name || t('Customer');
 
   const resume = async () => {
@@ -68,6 +73,20 @@ export default function SubscriptionPauseCard({
               : t('Not charged and no expiry reminders while paused.')}
           </p>
           <button onClick={resume} disabled={resuming} className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50">
+            {resuming
+              ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              : t('Resume')}
+          </button>
+        </>
+      ) : deactivatedWithTime ? (
+        <>
+          <p className="text-sm text-foreground">
+            {t('Deactivated with paid time left until {date}.', { date: formatDateGMT3(customer.expiry, DATE_FMT) })}
+          </p>
+          <p className="text-xs text-foreground-muted">
+            {t('Resume puts the same login back on the router. The expiry stays the same and no payment is recorded.')}
+          </p>
+          <button onClick={resume} disabled={resuming} className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50" data-testid="resume-deactivated">
             {resuming
               ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               : t('Resume')}
