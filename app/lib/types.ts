@@ -7400,6 +7400,13 @@ export interface PppoeDeviceLockResponse extends PppoeDeviceLockState {
   router_note: string | null;
 }
 
+export interface PppoeSetupWindowSettings {
+  enabled: boolean;
+  minutes: number;
+  min_minutes: number;
+  max_minutes: number;
+}
+
 export interface PppoeLockDefaultResponse {
   router_id: number;
   pppoe_lock_new_customers: boolean;

@@ -351,6 +351,7 @@ import {
   PppoeDeviceLockState,
   PppoeDeviceLockResponse,
   PppoeLockDefaultResponse,
+  PppoeSetupWindowSettings,
   ShareDeviceType,
 } from './types';
 import { DEMO_STAFF_CATALOG } from './staffCatalog';
@@ -2629,6 +2630,22 @@ class ApiClient {
       body: JSON.stringify({ enabled }),
     });
     return this.handleResponse<PppoeLockDefaultResponse>(response);
+  }
+
+  async getPppoeSetupWindow(): Promise<PppoeSetupWindowSettings> {
+    if (this.isDemoMode()) return { enabled: false, minutes: 60, min_minutes: 5, max_minutes: 1440 };
+    const response = await fetch(`${BASE_URL}/pppoe/setup-window`, { headers: this.getHeaders() });
+    return this.handleResponse<PppoeSetupWindowSettings>(response);
+  }
+
+  async setPppoeSetupWindow(enabled: boolean, minutes: number): Promise<PppoeSetupWindowSettings> {
+    if (this.isDemoMode()) this.demoBlock();
+    const response = await fetch(`${BASE_URL}/pppoe/setup-window`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ enabled, minutes }),
+    });
+    return this.handleResponse<PppoeSetupWindowSettings>(response);
   }
 
   // PPPoE User Monitoring (bandwidth & online status)
