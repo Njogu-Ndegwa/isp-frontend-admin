@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPause, canResume, formatPausedRemaining, supportsPause } from './customerPause';
+import { canPause, canResume, canResumeAccess, canResumeSuspended, formatPausedRemaining, supportsPause } from './customerPause';
 import { isOverdue } from './customerFilters';
 import type { Customer } from './types';
 
@@ -39,6 +39,27 @@ describe('canResume', () => {
   it('is only offered while paused', () => {
     expect(canResume(customer({ is_paused: true, status: 'inactive' }))).toBe(true);
     expect(canResume(customer())).toBe(false);
+  });
+});
+
+describe('canResumeSuspended / canResumeAccess', () => {
+  const staticPlan = { id: 1, name: 'S', price: 1, connection_type: 'static_ip' } as Customer['plan'];
+  it('offers resume to a deactivated PPPoE or suspended static customer with paid time left', () => {
+    expect(canResumeSuspended(customer({ status: 'inactive' }), NOW)).toBe(true);
+    expect(canResumeSuspended(customer({ status: 'inactive', plan: staticPlan }), NOW)).toBe(true);
+    expect(canResumeAccess(customer({ status: 'inactive' }), NOW)).toBe(true);
+  });
+  it('does not offer it once the paid time is gone, to active or hotspot customers, or to companions', () => {
+    expect(canResumeSuspended(customer({ status: 'inactive', expiry: '2026-10-27T11:00:00' }), NOW)).toBe(false);
+    expect(canResumeSuspended(customer({ status: 'inactive', expiry: null as unknown as string }), NOW)).toBe(false);
+    expect(canResumeSuspended(customer(), NOW)).toBe(false);
+    expect(canResumeSuspended(customer({ status: 'inactive', plan: { id: 1, name: 'H', price: 1, connection_type: 'hotspot' } as Customer['plan'] }), NOW)).toBe(false);
+    expect(canResumeSuspended(customer({ status: 'inactive', subscription_owner_id: 9 }), NOW)).toBe(false);
+  });
+  it('treats a paused customer as paused, not suspended, and still offers resume', () => {
+    const paused = customer({ is_paused: true, status: 'inactive' });
+    expect(canResumeSuspended(paused, NOW)).toBe(false);
+    expect(canResumeAccess(paused, NOW)).toBe(true);
   });
 });
 

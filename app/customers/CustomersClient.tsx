@@ -32,7 +32,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { PERMISSIONS } from '../lib/permissions';
 import { customerMatchesSearch, isOnlineNow, isOverdue, isPaidOffline } from '../lib/customerFilters';
 import { customersCsv, nationalIdQuery } from '../lib/customerProfile';
-import { canPause, canResume, formatPausedRemaining, isPaused } from '../lib/customerPause';
+import { canPause, canResumeAccess, canResumeSuspended, formatPausedRemaining, isPaused } from '../lib/customerPause';
 import PauseCustomerModal, { resumeAlert } from '../components/PauseCustomerModal';
 import { connectionTypeLabel } from '../lib/connectionType';
 import ActivateCustomerModal from '../components/ActivateCustomerModal';
@@ -1590,12 +1590,12 @@ export default function CustomersPage() {
                           </svg>
                         </button>
                       )}
-                      {canManageCustomers && canResume(customer) && (
+                      {canManageCustomers && canResumeAccess(customer) && (
                         <button
                           onClick={() => void handleResume(customer)}
                           disabled={resumingId === customer.id}
                           className="p-1.5 rounded-md hover:bg-success/10 transition-colors text-success disabled:opacity-50"
-                          title={t('Resume subscription')}
+                          title={canResumeSuspended(customer) ? t('Resume access (paid time left, no payment)') : t('Resume subscription')}
                           data-testid="resume-customer"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1855,12 +1855,12 @@ export default function CustomersPage() {
                           </svg>
                         </button>
                       )}
-                      {canManageCustomers && canResume(customer) && (
+                      {canManageCustomers && canResumeAccess(customer) && (
                         <button
                           onClick={(e) => { e.preventDefault(); e.stopPropagation(); void handleResume(customer); }}
                           disabled={resumingId === customer.id}
                           className="p-1.5 rounded-md hover:bg-success/10 transition-colors text-success active:opacity-70 disabled:opacity-50"
-                          title={t('Resume')}
+                          title={canResumeSuspended(customer) ? t('Resume access (paid time left, no payment)') : t('Resume')}
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />

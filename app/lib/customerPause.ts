@@ -42,6 +42,23 @@ export function canResume(customer: PauseView): boolean {
   return isPaused(customer);
 }
 
+/**
+ * Switched off by Deactivate PPPoE / Suspend static IP while paid time is
+ * still left. Resume turns access back on with the expiry unchanged (backend:
+ * POST /customers/{id}/resume), no payment and no new period.
+ */
+export function canResumeSuspended(customer: PauseView, nowMs: number = Date.now()): boolean {
+  if (!supportsPause(customer) || isPaused(customer)) return false;
+  if (customer.status !== 'inactive' && customer.status !== 'expired') return false;
+  const expiryMs = parseUtcMs(customer.expiry);
+  return expiryMs !== null && expiryMs > nowMs;
+}
+
+/** Resume button: a paused customer, or one cut off with paid time left. */
+export function canResumeAccess(customer: PauseView, nowMs: number = Date.now()): boolean {
+  return canResume(customer) || canResumeSuspended(customer, nowMs);
+}
+
 /** "12d 4h", "3h 20m", "45m": the same wording as the activity log. */
 export function formatPausedRemaining(seconds: number | null | undefined, t?: TFunction): string {
   const total = Math.max(0, Math.floor(seconds ?? 0));
