@@ -294,8 +294,15 @@ export interface NetworkRouter {
   id: number;
   name: string;
   identity?: string | null;
-  status: 'online' | 'offline' | 'unknown';
+  /** `working`: our management checks fail, but the router called us over the internet
+   *  recently (check-in / expiry reaper), so it is serving customers; only remote
+   *  management is offline. */
+  status: 'online' | 'offline' | 'unknown' | 'working';
   last_online_at?: string | null;
+  /** `working` only: when remote management last reached it */
+  management_offline_since?: string | null;
+  /** `working` only: the router's latest call to us over the internet */
+  last_contact_at?: string | null;
   /** share of our checks that reached it */
   reachable_pct?: number | null;
   /** customers with paid time left on this router (null when the person may not see customers) */
@@ -358,6 +365,8 @@ export interface Briefing {
   };
   routers?: {
     total: number; online: number; offline: number; unknown: number;
+    /** serving customers, remote management offline (not counted in `offline`) */
+    working?: number;
     down: { id: number; name: string; last_online_at?: string | null }[];
     /** each router, trouble first (the first dozen) */
     list?: NetworkRouter[];

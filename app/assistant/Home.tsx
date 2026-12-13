@@ -265,10 +265,12 @@ function Vitals({ ctx }: { ctx: Ctx }) {
         <div className="flex h-[30px] flex-wrap content-end items-end gap-1" aria-hidden>
           {(list.length ? list : []).slice(0, 16).map((x) => (
             <span key={x.id} title={x.name} className="h-3.5 w-2.5 rounded-[3px]"
-              style={{ background: toneColor(x.status === 'online' ? 'good' : x.status === 'offline' ? 'bad' : 'muted'), boxShadow: x.status === 'offline' ? `0 0 8px ${toneColor('bad')}` : undefined }} />
+              style={{ background: toneColor(x.status === 'online' ? 'good' : x.status === 'offline' ? 'bad' : x.status === 'working' ? 'warn' : 'muted'), boxShadow: x.status === 'offline' ? `0 0 8px ${toneColor('bad')}` : undefined }} />
           ))}
         </div>
-        <p className="mt-1.5 truncate text-[12px] text-ink-3">{b.routers.offline > 0 ? <b className="font-semibold text-[var(--ai-text-bad)]">{n(b.routers.offline)} {t('down')}</b> : b.routers.unknown ? `${n(b.routers.unknown)} ${t('not checked yet')}` : t('all reachable')}</p>
+        <p className="mt-1.5 truncate text-[12px] text-ink-3">{b.routers.offline > 0 ? <b className="font-semibold text-[var(--ai-text-bad)]">{n(b.routers.offline)} {t('down')}</b>
+          : b.routers.working ? <span className="text-[var(--ai-text-warn)]">{n(b.routers.working)} {t('working, remote management offline')}</span>
+          : b.routers.unknown ? `${n(b.routers.unknown)} ${t('not checked yet')}` : t('all reachable')}</p>
       </div>
     ),
   });
@@ -339,6 +341,16 @@ function needsItems(b: Briefing, money: (v: number) => string): Item[] {
         text: p.role === 'internet' ? `${x.name}: the internet line on port ${portNumber(p.name)} has no link`
           : `${x.name}: port ${portNumber(p.name)} (${ROLE_LABEL[p.role].toLowerCase()}) lost its link`,
         ask: `Port ${p.name} on router ${x.name} (ID ${x.id}) lost its link. What was on it, and what should I check?`,
+      });
+    }
+    if (x.status === 'working') {
+      // facts only: it serves customers; our remote management cannot reach it
+      items.push({
+        tone: 'info',
+        text: x.management_offline_since
+          ? `${x.name} is working; remote management offline since ${dateFmt.format(asUtc(x.management_offline_since))}`
+          : `${x.name} is working; remote management offline`,
+        ask: `Router ${x.name} (ID ${x.id}) is working but remote management is offline. What does that affect?`,
       });
     }
     if (x.status === 'online' && typeof x.live?.cpu === 'number' && x.live.cpu >= 85) {
@@ -413,6 +425,7 @@ function NetworkSection({ ctx }: { ctx: Ctx }) {
           <h2 className="ai-display mt-1 text-[18px] font-semibold text-ink-1">
             {n(r.online)} {t('of')} {n(r.total)} {plural(r.total, 'MikroTik', 'MikroTiks')} {t('online')}
             {r.offline > 0 ? <span className="text-[var(--ai-text-bad)]"> · {n(r.offline)} {t('down')}</span> : null}
+            {r.working ? <span className="text-[var(--ai-text-warn)]"> · {n(r.working)} {t('working, remote management offline')}</span> : null}
           </h2>
           {live.length ? <p className="text-[13px] text-ink-3">{n(people)} {plural(people, 'person', 'people')} {t('online now')}</p> : null}
         </div>
@@ -427,13 +440,16 @@ function NetworkSection({ ctx }: { ctx: Ctx }) {
             id: x.id, name: x.name, state: x.status,
             model: lv ? [lv.board, lv.version ? `RouterOS ${lv.version}` : null].filter(Boolean).join(' · ') : x.identity,
             downFor: x.status === 'offline' && last ? span(asOf - last) : null,
+            managementOfflineSince: x.status === 'working' && x.management_offline_since ? asUtc(x.management_offline_since) : null,
             cpu: lv?.cpu, memory: lv?.memory_pct, down: bpsText(lv?.down_bps), up: bpsText(lv?.up_bps), uptime: uptimeText(lv?.uptime),
             hotspot: lv ? lv.hotspot_online ?? 0 : null, pppoe: lv ? lv.pppoe_online ?? 0 : null,
             customers: x.active_customers, reach: lv ? null : x.reachable_pct,
             ports: x.ports ?? null, portSetup: x.port_setup ?? null,
           };
           const handlers = {
-            onOpen: () => onAsk(x.status === 'offline' ? `Why is ${named} offline, and how do I fix it?` : `Check the health of ${named}`),
+            onOpen: () => onAsk(x.status === 'offline' ? `Why is ${named} offline, and how do I fix it?`
+              : x.status === 'working' ? `${named} is working but remote management is offline. What does that affect?`
+              : `Check the health of ${named}`),
             onPeople: () => onAsk(`Who is online on ${named} right now?`),
             onCustomers: () => onAsk(`Which customers are on ${named}?`),
             onPort: (p: NetworkPort) => onAsk(p.lost_link
@@ -470,6 +486,7 @@ function RoutersPanel({ ctx }: { ctx: Ctx }) {
             <SegmentsBar slim onPick={(label) => onAsk(`Which routers are ${label.toLowerCase()} right now?`)} segments={[
               { label: 'Online', value: r.online, shown: n(r.online), color: toneColor('good') },
               { label: 'Offline', value: r.offline, shown: n(r.offline), color: toneColor('bad') },
+              ...(r.working ? [{ label: 'Working, remote management offline', value: r.working, shown: n(r.working), color: toneColor('warn') }] : []),
               ...(r.unknown ? [{ label: 'Not checked yet', value: r.unknown, shown: n(r.unknown), color: toneColor('muted') }] : []),
             ]} />
           </div>
@@ -768,9 +785,16 @@ export default function Home({ userKey, name, organization, admin, readOnly, ena
     ) : offline > 1 ? (
       <><span className="text-[var(--ai-text-bad)]">{n(offline)} routers are down</span>
         {cutOff > 0 ? `, so ${n(cutOff)} paying customers can't get online.` : '.'}</>
-    ) : r && r.total > 0 && r.online === 0 ? (
+    ) : r && r.total > 0 && r.online === 0 && !r.working ? (
       // none has reported in recently: say so, never claim they are up
       <>{r.total === 1 ? "Your router hasn't reported in recently" : `None of your ${n(r.total)} routers has reported in recently`}: check {r.total === 1 ? 'that it is' : 'they are'} powered and online.</>
+    ) : r && r.total > 0 && (r.working ?? 0) > 0 ? (
+      // serving customers, only our remote management cannot reach it: never "down"
+      <>{n(r.online + (r.working ?? 0))} of {n(r.total)} {plural(r.total, 'router is', 'routers are')} working;{' '}
+        <span className="text-[var(--ai-text-warn)]">{(() => {
+          const one = r.working === 1 ? list.find((x) => x.status === 'working') : null;
+          return one ? `remote management of ${one.name} is offline` : `remote management of ${n(r.working ?? 0)} routers is offline`;
+        })()}</span>.</>
     ) : r && r.total > 0 && (r.unknown ?? 0) > 0 ? (
       <>{n(r.online)} of {n(r.total)} routers are up; {n(r.unknown)} {plural(r.unknown, "hasn't", "haven't")} reported in recently
         {live ? <> · <span className="text-[var(--ai-text-good)]">{n(people)} {plural(people, 'person', 'people')} online</span></> : null}.</>
