@@ -7,6 +7,7 @@ import type {
   PPPoECustomerImportResponse,
 } from '../lib/types';
 import { useAlert } from '../context/AlertContext';
+import ModalPortal from './ModalPortal';
 
 interface PPPoEImportModalProps {
   onClose: () => void;
@@ -175,250 +176,253 @@ export default function PPPoEImportModal({ onClose, onImported }: PPPoEImportMod
   }, [busy, onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
-      onClick={closeIfIdle}
-    >
+    <ModalPortal>
       <div
-        className="card p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-5"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+        onClick={closeIfIdle}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-semibold text-foreground">Import PPPoE Customers</h3>
-            <p className="text-sm text-foreground-muted">
-              {file?.name || 'Upload an exported Excel workbook (.xlsx)'}
-            </p>
-          </div>
-          <button
-            onClick={closeIfIdle}
-            disabled={busy}
-            className="p-1 rounded-md hover:bg-background-tertiary text-foreground-muted disabled:opacity-40"
-            title="Close"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {applied ? (
-          /* ---------- Success state ---------- */
-          <div className="space-y-5">
-            <div className="flex flex-col items-center text-center gap-3 py-2">
-              <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center">
-                <svg className="w-7 h-7 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <div>
-                <h4 className="text-base font-semibold text-foreground">Import complete</h4>
-                <p className="text-sm text-foreground-muted">
-                  Created {report?.created ?? 0} new and updated {report?.updated ?? 0} customers
-                  {result?.router_name ? ` on ${result.router_name}` : ''}.
-                </p>
-              </div>
+        <div
+          className="card p-6 w-full max-w-2xl space-y-5"
+          style={{ maxHeight: '90dvh', overflowY: 'auto', overscrollBehavior: 'contain' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Import PPPoE Customers</h3>
+              <p className="text-sm text-foreground-muted">
+                {file?.name || 'Upload an exported Excel workbook (.xlsx)'}
+              </p>
             </div>
-
-            {report && <ReportStats report={report} />}
-
             <button
-              onClick={onClose}
-              className="btn-primary w-full"
+              onClick={closeIfIdle}
+              disabled={busy}
+              className="p-1 rounded-md hover:bg-background-tertiary text-foreground-muted disabled:opacity-40"
+              title="Close"
             >
-              Done
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
-        ) : (
-          /* ---------- Form state ---------- */
-          <>
-            {/* Router + file picker */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-foreground-muted mb-1.5">Router</label>
-                <select
-                  value={routerId}
-                  onChange={(e) => { setRouterId(e.target.value); resetResult(); }}
-                  className="select"
-                  disabled={busy || routersLoading}
-                >
-                  {routersLoading ? (
-                    <option value="">Loading routers…</option>
-                  ) : (
-                    <>
-                      <option value="">Select router</option>
-                      {routers.map((router) => (
-                        <option key={router.id} value={router.id}>{router.name}</option>
-                      ))}
-                    </>
-                  )}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground-muted mb-1.5">Workbook</label>
-                {/* Drop zone doubles as the file picker trigger */}
-                <label
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragEnter={handleDragOver}
-                  onDragLeave={() => setDragActive(false)}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-3 py-4 text-center cursor-pointer transition-colors ${
-                    dragActive
-                      ? 'border-accent-primary bg-accent-primary/5'
-                      : 'border-border hover:border-accent-primary/50 hover:bg-background-tertiary/50'
-                  } ${busy ? 'opacity-50 pointer-events-none' : ''}`}
-                >
-                  <input
-                    ref={inputRef}
-                    type="file"
-                    accept=".xlsx"
-                    disabled={busy}
-                    onChange={(e) => acceptFile(e.target.files?.[0] ?? null)}
-                    className="hidden"
-                  />
-                  <svg className="w-6 h-6 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16" />
-                  </svg>
-                  <span className="text-xs text-foreground-muted">
-                    <span className="text-accent-primary font-medium">Click to browse</span> or drag a .xlsx file here
-                  </span>
-                </label>
-              </div>
-            </div>
 
-            {/* Selected-file chip */}
-            {file && (
-              <div className="flex items-center gap-3 rounded-lg bg-background-tertiary px-3 py-2">
-                <svg className="w-5 h-5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 13h6m-6 4h6m2 4H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
-                  <p className="text-xs text-foreground-muted">{formatBytes(file.size)}</p>
+          {applied ? (
+            /* ---------- Success state ---------- */
+            <div className="space-y-5">
+              <div className="flex flex-col items-center text-center gap-3 py-2">
+                <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center">
+                  <svg className="w-7 h-7 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
                 </div>
-                <button
-                  onClick={clearFile}
-                  disabled={busy}
-                  className="p-1 rounded-md hover:bg-background-secondary text-foreground-muted hover:text-danger disabled:opacity-40 shrink-0"
-                  title="Remove file"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            )}
-
-            {/* Expected-format guidance */}
-            <div className="rounded-lg border border-border overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowGuide((v) => !v)}
-                className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-background-tertiary/50 transition-colors"
-              >
-                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <svg className="w-4 h-4 text-accent-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  What should the file contain?
-                </span>
-                <svg
-                  className={`w-4 h-4 text-foreground-muted transition-transform ${showGuide ? 'rotate-180' : ''}`}
-                  fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {showGuide && (
-                <div className="px-4 py-3 border-t border-border space-y-3 text-sm">
-                  <p className="text-foreground-muted">
-                    Upload the <span className="font-medium text-foreground">.xlsx</span> export with a sheet named{' '}
-                    <code className="px-1 py-0.5 rounded bg-background-tertiary text-foreground text-xs font-mono">Items</code>.
-                    The first row must be the column headers. Each remaining row is one customer.
+                <div>
+                  <h4 className="text-base font-semibold text-foreground">Import complete</h4>
+                  <p className="text-sm text-foreground-muted">
+                    Created {report?.created ?? 0} new and updated {report?.updated ?? 0} customers
+                    {result?.router_name ? ` on ${result.router_name}` : ''}.
                   </p>
+                </div>
+              </div>
 
-                  <div className="space-y-1.5">
-                    {EXPECTED_COLUMNS.map((col) => (
-                      <div key={col.label} className="flex items-start gap-2">
-                        <span className={`badge ${REQUIREMENT_BADGE[col.requirement]} shrink-0 mt-0.5 capitalize`}>
-                          {col.requirement}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="font-mono text-foreground">{col.label}</span>
-                          {col.aliases && (
-                            <span className="text-xs text-foreground-muted"> {col.aliases}</span>
-                          )}
-                          {col.note && (
-                            <p className="text-xs text-foreground-muted">{col.note}</p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+              {report && <ReportStats report={report} />}
 
-                  <div className="rounded-md bg-background-tertiary px-3 py-2 space-y-1.5 text-xs text-foreground-muted">
-                    <p>
-                      <span className="font-medium text-foreground">Accepted Status values: </span>
-                      <code className="font-mono">active</code>, <code className="font-mono">enabled</code>, <code className="font-mono">paid</code> →
-                      active · <code className="font-mono">expired</code>, <code className="font-mono">inactive</code>,{' '}
-                      <code className="font-mono">disabled</code>, <code className="font-mono">suspended</code> → inactive ·{' '}
-                      <code className="font-mono">pending</code>, <code className="font-mono">provisioning</code> → pending
-                    </p>
-                    <p>
-                      <span className="font-medium text-foreground">Expiry formats: </span>
-                      e.g. <code className="font-mono">25 Dec 2026 02:30 PM</code>, <code className="font-mono">2026-12-25 14:30</code>,{' '}
-                      <code className="font-mono">25/12/2026</code>
-                    </p>
-                    <p>
-                      Each <span className="font-mono text-foreground">Username</span> must be unique in the sheet. Passwords aren&apos;t
-                      read from the file — existing RouterOS secrets keep their current passwords.
-                    </p>
+              <button
+                onClick={onClose}
+                className="btn-primary w-full"
+              >
+                Done
+              </button>
+            </div>
+          ) : (
+            /* ---------- Form state ---------- */
+            <>
+              {/* Router + file picker */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-foreground-muted mb-1.5">Router</label>
+                  <select
+                    value={routerId}
+                    onChange={(e) => { setRouterId(e.target.value); resetResult(); }}
+                    className="select"
+                    disabled={busy || routersLoading}
+                  >
+                    {routersLoading ? (
+                      <option value="">Loading routers…</option>
+                    ) : (
+                      <>
+                        <option value="">Select router</option>
+                        {routers.map((router) => (
+                          <option key={router.id} value={router.id}>{router.name}</option>
+                        ))}
+                      </>
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground-muted mb-1.5">Workbook</label>
+                  {/* Drop zone doubles as the file picker trigger */}
+                  <label
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragEnter={handleDragOver}
+                    onDragLeave={() => setDragActive(false)}
+                    className={`flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-3 py-4 text-center cursor-pointer transition-colors ${
+                      dragActive
+                        ? 'border-accent-primary bg-accent-primary/5'
+                        : 'border-border hover:border-accent-primary/50 hover:bg-background-tertiary/50'
+                    } ${busy ? 'opacity-50 pointer-events-none' : ''}`}
+                  >
+                    <input
+                      ref={inputRef}
+                      type="file"
+                      accept=".xlsx"
+                      disabled={busy}
+                      onChange={(e) => acceptFile(e.target.files?.[0] ?? null)}
+                      className="hidden"
+                    />
+                    <svg className="w-6 h-6 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16" />
+                    </svg>
+                    <span className="text-xs text-foreground-muted">
+                      <span className="text-accent-primary font-medium">Click to browse</span> or drag a .xlsx file here
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Selected-file chip */}
+              {file && (
+                <div className="flex items-center gap-3 rounded-lg bg-background-tertiary px-3 py-2">
+                  <svg className="w-5 h-5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 13h6m-6 4h6m2 4H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
+                    <p className="text-xs text-foreground-muted">{formatBytes(file.size)}</p>
                   </div>
+                  <button
+                    onClick={clearFile}
+                    disabled={busy}
+                    className="p-1 rounded-md hover:bg-background-secondary text-foreground-muted hover:text-danger disabled:opacity-40 shrink-0"
+                    title="Remove file"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
                 </div>
               )}
-            </div>
 
-            {/* Inline error */}
-            {error && (
-              <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
-                {error}
+              {/* Expected-format guidance */}
+              <div className="rounded-lg border border-border overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowGuide((v) => !v)}
+                  className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-background-tertiary/50 transition-colors"
+                >
+                  <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <svg className="w-4 h-4 text-accent-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    What should the file contain?
+                  </span>
+                  <svg
+                    className={`w-4 h-4 text-foreground-muted transition-transform ${showGuide ? 'rotate-180' : ''}`}
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                {showGuide && (
+                  <div className="px-4 py-3 border-t border-border space-y-3 text-sm">
+                    <p className="text-foreground-muted">
+                      Upload the <span className="font-medium text-foreground">.xlsx</span> export with a sheet named{' '}
+                      <code className="px-1 py-0.5 rounded bg-background-tertiary text-foreground text-xs font-mono">Items</code>.
+                      The first row must be the column headers. Each remaining row is one customer.
+                    </p>
+
+                    <div className="space-y-1.5">
+                      {EXPECTED_COLUMNS.map((col) => (
+                        <div key={col.label} className="flex items-start gap-2">
+                          <span className={`badge ${REQUIREMENT_BADGE[col.requirement]} shrink-0 mt-0.5 capitalize`}>
+                            {col.requirement}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="font-mono text-foreground">{col.label}</span>
+                            {col.aliases && (
+                              <span className="text-xs text-foreground-muted"> {col.aliases}</span>
+                            )}
+                            {col.note && (
+                              <p className="text-xs text-foreground-muted">{col.note}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-md bg-background-tertiary px-3 py-2 space-y-1.5 text-xs text-foreground-muted">
+                      <p>
+                        <span className="font-medium text-foreground">Accepted Status values: </span>
+                        <code className="font-mono">active</code>, <code className="font-mono">enabled</code>, <code className="font-mono">paid</code> →
+                        active · <code className="font-mono">expired</code>, <code className="font-mono">inactive</code>,{' '}
+                        <code className="font-mono">disabled</code>, <code className="font-mono">suspended</code> → inactive ·{' '}
+                        <code className="font-mono">pending</code>, <code className="font-mono">provisioning</code> → pending
+                      </p>
+                      <p>
+                        <span className="font-medium text-foreground">Expiry formats: </span>
+                        e.g. <code className="font-mono">25 Dec 2026 02:30 PM</code>, <code className="font-mono">2026-12-25 14:30</code>,{' '}
+                        <code className="font-mono">25/12/2026</code>
+                      </p>
+                      <p>
+                        Each <span className="font-mono text-foreground">Username</span> must be unique in the sheet. Passwords aren&apos;t
+                        read from the file — existing RouterOS secrets keep their current passwords.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
 
-            {/* Preview report */}
-            {report && <ReportStats report={report} />}
+              {/* Inline error */}
+              {error && (
+                <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+                  {error}
+                </div>
+              )}
 
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <button
-                onClick={closeIfIdle}
-                disabled={busy}
-                className="btn-secondary sm:flex-1 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => runImport(false)}
-                disabled={busy || !file || !routerId}
-                className="btn-secondary sm:flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {busy ? <div className="w-4 h-4 border-2 border-foreground/30 border-t-foreground rounded-full animate-spin" /> : 'Preview'}
-              </button>
-              <button
-                onClick={() => runImport(true)}
-                disabled={busy || !previewReady}
-                className="btn-primary sm:flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
-                title={previewReady ? undefined : 'Run a preview first'}
-              >
-                Apply Import
-              </button>
-            </div>
-          </>
-        )}
+              {/* Preview report */}
+              {report && <ReportStats report={report} />}
+
+              {/* Actions */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  onClick={closeIfIdle}
+                  disabled={busy}
+                  className="btn-secondary sm:flex-1 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => runImport(false)}
+                  disabled={busy || !file || !routerId}
+                  className="btn-secondary sm:flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {busy ? <div className="w-4 h-4 border-2 border-foreground/30 border-t-foreground rounded-full animate-spin" /> : 'Preview'}
+                </button>
+                <button
+                  onClick={() => runImport(true)}
+                  disabled={busy || !previewReady}
+                  className="btn-primary sm:flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
+                  title={previewReady ? undefined : 'Run a preview first'}
+                >
+                  Apply Import
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 

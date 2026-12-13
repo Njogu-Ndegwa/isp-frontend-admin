@@ -21,6 +21,7 @@ import {
 import { useT } from '../../lib/i18n';
 import { PERMISSIONS } from '../../lib/permissions';
 import { usePermissions } from '../../hooks/usePermissions';
+import ModalPortal from '../../components/ModalPortal';
 
 const TONE_CLASS: Record<StaticTone, string> = {
   success: 'bg-success/10 border-success/20 text-success',
@@ -302,79 +303,81 @@ export default function StaticIpPanel({ customer, onChanged }: { customer: Custo
       />
 
       {payOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={closePay}>
-          <div className="card p-6 w-full max-w-sm space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-foreground">{noPayment ? t('Activate without payment') : 'Record payment'}</h3>
-            {noPayment ? (
-              <p className="text-sm text-foreground-muted">
-                {t('Activates {plan} for its full period without recording a payment, and opens access on the router.', {
-                  plan: customer.plan?.name || t('the plan'),
-                })}
-              </p>
-            ) : (
-              <p className="text-sm text-foreground-muted">
-                Records {customer.plan?.price != null ? formatAmount(customer.plan.price) : 'the plan price'} for{' '}
-                {customer.plan?.name || 'the plan'}, extends the expiry and opens access on the router.
-              </p>
-            )}
-            <div>
-              <label htmlFor="static-payment-method" className="block text-sm font-medium text-foreground-muted mb-1.5">Payment method</label>
-              <select
-                id="static-payment-method"
-                className="select"
-                value={payForm.payment_method}
-                onChange={(e) => setPayForm({ ...payForm, payment_method: e.target.value as ActivatePPPoERequest['payment_method'] })}
-              >
-                {manualPaymentOptions(canManageCustomers).map((o) => (
-                  <option key={o.value} value={o.value}>{t(o.label)}</option>
-                ))}
-              </select>
-              <p className="text-xs text-foreground-muted mt-1" data-testid="activate-payment-hint">
-                {t(manualPaymentHint(payForm.payment_method))}
-              </p>
-            </div>
-            <div>
-              <label htmlFor="static-payment-reference" className="block text-sm font-medium text-foreground-muted mb-1.5">Reference (optional)</label>
-              <input
-                id="static-payment-reference"
-                className="input"
-                value={payForm.payment_reference || ''}
-                onChange={(e) => setPayForm({ ...payForm, payment_reference: e.target.value })}
-                placeholder="Receipt number (optional)"
-              />
-            </div>
-            <div>
-              <label htmlFor="static-payment-notes" className="block text-sm font-medium text-foreground-muted mb-1.5">Notes (optional)</label>
-              <input
-                id="static-payment-notes"
-                className="input"
-                value={payForm.notes || ''}
-                onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
-              />
-            </div>
-            {payConflict && (
-              <div role="alert" data-testid="activate-conflict" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm space-y-1">
-                <p className="font-medium text-foreground">{activationConflictMessage(payConflict)}</p>
-                <p className="text-foreground-muted">{t(activationConflictHint(payForm.payment_method))}</p>
+        <ModalPortal>
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50" onClick={closePay}>
+            <div className="card p-6 w-full max-w-sm space-y-4" style={{ maxHeight: '90dvh', overflowY: 'auto', overscrollBehavior: 'contain' }} onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-lg font-semibold text-foreground">{noPayment ? t('Activate without payment') : 'Record payment'}</h3>
+              {noPayment ? (
+                <p className="text-sm text-foreground-muted">
+                  {t('Activates {plan} for its full period without recording a payment, and opens access on the router.', {
+                    plan: customer.plan?.name || t('the plan'),
+                  })}
+                </p>
+              ) : (
+                <p className="text-sm text-foreground-muted">
+                  Records {customer.plan?.price != null ? formatAmount(customer.plan.price) : 'the plan price'} for{' '}
+                  {customer.plan?.name || 'the plan'}, extends the expiry and opens access on the router.
+                </p>
+              )}
+              <div>
+                <label htmlFor="static-payment-method" className="block text-sm font-medium text-foreground-muted mb-1.5">Payment method</label>
+                <select
+                  id="static-payment-method"
+                  className="select"
+                  value={payForm.payment_method}
+                  onChange={(e) => setPayForm({ ...payForm, payment_method: e.target.value as ActivatePPPoERequest['payment_method'] })}
+                >
+                  {manualPaymentOptions(canManageCustomers).map((o) => (
+                    <option key={o.value} value={o.value}>{t(o.label)}</option>
+                  ))}
+                </select>
+                <p className="text-xs text-foreground-muted mt-1" data-testid="activate-payment-hint">
+                  {t(manualPaymentHint(payForm.payment_method))}
+                </p>
               </div>
-            )}
-            <div className="flex gap-3 pt-2">
-              <button type="button" className="btn-secondary flex-1" onClick={closePay}>Cancel</button>
-              <button
-                type="button"
-                className="btn-primary flex-1"
-                disabled={!!busy}
-                onClick={() => { void recordPayment(); }}
-              >
-                {busy === 'pay'
-                  ? 'Saving…'
-                  : payConflict
-                    ? t(activationConfirmLabel(payForm.payment_method))
-                    : noPayment ? t('Activate without payment') : 'Record payment'}
-              </button>
+              <div>
+                <label htmlFor="static-payment-reference" className="block text-sm font-medium text-foreground-muted mb-1.5">Reference (optional)</label>
+                <input
+                  id="static-payment-reference"
+                  className="input"
+                  value={payForm.payment_reference || ''}
+                  onChange={(e) => setPayForm({ ...payForm, payment_reference: e.target.value })}
+                  placeholder="Receipt number (optional)"
+                />
+              </div>
+              <div>
+                <label htmlFor="static-payment-notes" className="block text-sm font-medium text-foreground-muted mb-1.5">Notes (optional)</label>
+                <input
+                  id="static-payment-notes"
+                  className="input"
+                  value={payForm.notes || ''}
+                  onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
+                />
+              </div>
+              {payConflict && (
+                <div role="alert" data-testid="activate-conflict" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm space-y-1">
+                  <p className="font-medium text-foreground">{activationConflictMessage(payConflict)}</p>
+                  <p className="text-foreground-muted">{t(activationConflictHint(payForm.payment_method))}</p>
+                </div>
+              )}
+              <div className="flex gap-3 pt-2">
+                <button type="button" className="btn-secondary flex-1" onClick={closePay}>Cancel</button>
+                <button
+                  type="button"
+                  className="btn-primary flex-1"
+                  disabled={!!busy}
+                  onClick={() => { void recordPayment(); }}
+                >
+                  {busy === 'pay'
+                    ? 'Saving…'
+                    : payConflict
+                      ? t(activationConfirmLabel(payForm.payment_method))
+                      : noPayment ? t('Activate without payment') : 'Record payment'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

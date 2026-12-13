@@ -10,6 +10,7 @@ import {
   transferPreviewReady,
 } from '../lib/pppoeTransfer';
 import { useAlert } from '../context/AlertContext';
+import ModalPortal from './ModalPortal';
 
 interface TransferPPPoEModalProps {
   /**
@@ -162,220 +163,222 @@ export default function TransferPPPoEModal({
     ?? null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
-      onClick={closeIfIdle}
-    >
+    <ModalPortal>
       <div
-        className="bg-background-secondary border border-border rounded-2xl shadow-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain space-y-5"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+        onClick={closeIfIdle}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h3 className="text-lg font-semibold text-foreground">Move PPPoE Customers</h3>
-            <p className="text-sm text-foreground-muted">
-              {source ? (
-                <>
-                  From <span className="font-medium text-foreground">{source.name}</span>
-                  {targetRouterName ? <> to <span className="font-medium text-foreground">{targetRouterName}</span></> : ' to a replacement router'}
-                </>
-              ) : (
-                'Move all PPPoE customers from one router to a replacement'
-              )}
-            </p>
-          </div>
-          <button
-            onClick={closeIfIdle}
-            disabled={busy}
-            className="p-1 rounded-md hover:bg-background-tertiary text-foreground-muted disabled:opacity-40"
-            title="Close"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {applied ? (
-          /* ---------- Success state ---------- */
-          <div className="space-y-5">
-            <div className="flex flex-col items-center text-center gap-3 py-2">
-              <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center">
-                <svg className="w-7 h-7 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <div>
-                <h4 className="text-base font-semibold text-foreground">Transfer complete</h4>
-                <p className="text-sm text-foreground-muted">
-                  Moved {report?.moved ?? 0} PPPoE customer{(report?.moved ?? 0) === 1 ? '' : 's'} from{' '}
-                  {result?.source_router_name} to {result?.target_router_name}.
-                </p>
-              </div>
+        <div
+          className="bg-background-secondary border border-border rounded-2xl shadow-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain space-y-5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Move PPPoE Customers</h3>
+              <p className="text-sm text-foreground-muted">
+                {source ? (
+                  <>
+                    From <span className="font-medium text-foreground">{source.name}</span>
+                    {targetRouterName ? <> to <span className="font-medium text-foreground">{targetRouterName}</span></> : ' to a replacement router'}
+                  </>
+                ) : (
+                  'Move all PPPoE customers from one router to a replacement'
+                )}
+              </p>
             </div>
-
-            {report && <TransferStats report={report} />}
-
-            <button onClick={onClose} className="btn-primary w-full">
-              Done
+            <button
+              onClick={closeIfIdle}
+              disabled={busy}
+              className="p-1 rounded-md hover:bg-background-tertiary text-foreground-muted disabled:opacity-40"
+              title="Close"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
-        ) : (
-          /* ---------- Form state ---------- */
-          <>
-            {/* Source (locked) + target selector */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-foreground-muted mb-1.5">Source router</label>
-                {lockedSource ? (
-                  <input className="input opacity-80 cursor-not-allowed" value={source?.name ?? ''} disabled readOnly />
-                ) : (
+
+          {applied ? (
+            /* ---------- Success state ---------- */
+            <div className="space-y-5">
+              <div className="flex flex-col items-center text-center gap-3 py-2">
+                <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center">
+                  <svg className="w-7 h-7 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="text-base font-semibold text-foreground">Transfer complete</h4>
+                  <p className="text-sm text-foreground-muted">
+                    Moved {report?.moved ?? 0} PPPoE customer{(report?.moved ?? 0) === 1 ? '' : 's'} from{' '}
+                    {result?.source_router_name} to {result?.target_router_name}.
+                  </p>
+                </div>
+              </div>
+
+              {report && <TransferStats report={report} />}
+
+              <button onClick={onClose} className="btn-primary w-full">
+                Done
+              </button>
+            </div>
+          ) : (
+            /* ---------- Form state ---------- */
+            <>
+              {/* Source (locked) + target selector */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-foreground-muted mb-1.5">Source router</label>
+                  {lockedSource ? (
+                    <input className="input opacity-80 cursor-not-allowed" value={source?.name ?? ''} disabled readOnly />
+                  ) : (
+                    <select
+                      value={sourceRouterId}
+                      onChange={(e) => handleSourceChange(e.target.value)}
+                      className="select"
+                      disabled={busy || routersLoading}
+                    >
+                      {routersLoading ? (
+                        <option value="">Loading routers…</option>
+                      ) : (
+                        <>
+                          <option value="">Select source router</option>
+                          {routers.map((router) => (
+                            <option key={router.id} value={router.id}>{router.name}</option>
+                          ))}
+                        </>
+                      )}
+                    </select>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground-muted mb-1.5">Target router</label>
                   <select
-                    value={sourceRouterId}
-                    onChange={(e) => handleSourceChange(e.target.value)}
+                    value={targetRouterId}
+                    onChange={(e) => setTargetRouterId(e.target.value)}
                     className="select"
-                    disabled={busy || routersLoading}
+                    disabled={busy || routersLoading || !source}
                   >
                     {routersLoading ? (
                       <option value="">Loading routers…</option>
+                    ) : !source ? (
+                      <option value="">Select a source router first</option>
+                    ) : targets.length === 0 ? (
+                      <option value="">No eligible target routers</option>
                     ) : (
                       <>
-                        <option value="">Select source router</option>
-                        {routers.map((router) => (
+                        <option value="">Select target router</option>
+                        {targets.map((router) => (
                           <option key={router.id} value={router.id}>{router.name}</option>
                         ))}
                       </>
                     )}
                   </select>
-                )}
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground-muted mb-1.5">Target router</label>
-                <select
-                  value={targetRouterId}
-                  onChange={(e) => setTargetRouterId(e.target.value)}
-                  className="select"
-                  disabled={busy || routersLoading || !source}
-                >
-                  {routersLoading ? (
-                    <option value="">Loading routers…</option>
-                  ) : !source ? (
-                    <option value="">Select a source router first</option>
-                  ) : targets.length === 0 ? (
-                    <option value="">No eligible target routers</option>
-                  ) : (
-                    <>
-                      <option value="">Select target router</option>
-                      {targets.map((router) => (
-                        <option key={router.id} value={router.id}>{router.name}</option>
-                      ))}
-                    </>
-                  )}
-                </select>
-              </div>
-            </div>
 
-            {/* Options */}
-            <div className="space-y-3">
-              <ToggleRow
-                checked={activeOnly}
-                onChange={setActiveOnly}
-                disabled={busy}
-                label="Move active customers only"
-                hint="Leave off to also move inactive and pending customers (recommended for router replacement)."
-              />
-
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((v) => !v)}
-                className="flex items-center gap-1.5 text-xs font-medium text-foreground-muted hover:text-foreground transition-colors"
-              >
-                <svg
-                  className={`w-3.5 h-3.5 transition-transform ${showAdvanced ? 'rotate-90' : ''}`}
-                  fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-                Advanced
-              </button>
-
-              {showAdvanced && (
+              {/* Options */}
+              <div className="space-y-3">
                 <ToggleRow
-                  checked={skipTargetProvision}
-                  onChange={setSkipTargetProvision}
+                  checked={activeOnly}
+                  onChange={setActiveOnly}
                   disabled={busy}
-                  label="Skip target router provisioning"
-                  hint="Move ownership in the database only, without creating PPPoE secrets on the target MikroTik. Use only if the target is already provisioned."
+                  label="Move active customers only"
+                  hint="Leave off to also move inactive and pending customers (recommended for router replacement)."
                 />
+
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="flex items-center gap-1.5 text-xs font-medium text-foreground-muted hover:text-foreground transition-colors"
+                >
+                  <svg
+                    className={`w-3.5 h-3.5 transition-transform ${showAdvanced ? 'rotate-90' : ''}`}
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                  Advanced
+                </button>
+
+                {showAdvanced && (
+                  <ToggleRow
+                    checked={skipTargetProvision}
+                    onChange={setSkipTargetProvision}
+                    disabled={busy}
+                    label="Skip target router provisioning"
+                    hint="Move ownership in the database only, without creating PPPoE secrets on the target MikroTik. Use only if the target is already provisioned."
+                  />
+                )}
+              </div>
+
+              {/* Inline error */}
+              {error && (
+                <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+                  {error}
+                </div>
               )}
-            </div>
 
-            {/* Inline error */}
-            {error && (
-              <div className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
-                {error}
+              {/* Loading / preview */}
+              {busy && !report && (
+                <div className="flex items-center gap-2 text-sm text-foreground-muted">
+                  <div className="w-4 h-4 border-2 border-foreground/30 border-t-foreground rounded-full animate-spin" />
+                  Loading preview…
+                </div>
+              )}
+
+              {report && (
+                <>
+                  <TransferStats report={report} />
+                  {report.target_provision_failures.length > 0 && (
+                    <ProvisionFailures failures={report.target_provision_failures} />
+                  )}
+                  {report.samples.length > 0 && <SampleList samples={report.samples} />}
+                </>
+              )}
+
+              {!routersLoading && !source && (
+                <p className="text-sm text-foreground-muted">
+                  Select a source router to begin.
+                </p>
+              )}
+
+              {!targetRouterId && !routersLoading && source && targets.length > 0 && (
+                <p className="text-sm text-foreground-muted">
+                  Select a target router to preview which customers will move.
+                </p>
+              )}
+
+              {/* Actions */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  onClick={closeIfIdle}
+                  disabled={busy}
+                  className="btn-secondary sm:flex-1 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleApply}
+                  disabled={busy || !previewReady}
+                  className="btn-primary sm:flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
+                  title={previewReady ? undefined : 'Run a preview first'}
+                >
+                  {busy ? (
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : report?.selected != null ? (
+                    `Move ${report.selected} ${report.selected === 1 ? 'customer' : 'customers'}`
+                  ) : (
+                    'Move customers'
+                  )}
+                </button>
               </div>
-            )}
-
-            {/* Loading / preview */}
-            {busy && !report && (
-              <div className="flex items-center gap-2 text-sm text-foreground-muted">
-                <div className="w-4 h-4 border-2 border-foreground/30 border-t-foreground rounded-full animate-spin" />
-                Loading preview…
-              </div>
-            )}
-
-            {report && (
-              <>
-                <TransferStats report={report} />
-                {report.target_provision_failures.length > 0 && (
-                  <ProvisionFailures failures={report.target_provision_failures} />
-                )}
-                {report.samples.length > 0 && <SampleList samples={report.samples} />}
-              </>
-            )}
-
-            {!routersLoading && !source && (
-              <p className="text-sm text-foreground-muted">
-                Select a source router to begin.
-              </p>
-            )}
-
-            {!targetRouterId && !routersLoading && source && targets.length > 0 && (
-              <p className="text-sm text-foreground-muted">
-                Select a target router to preview which customers will move.
-              </p>
-            )}
-
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <button
-                onClick={closeIfIdle}
-                disabled={busy}
-                className="btn-secondary sm:flex-1 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleApply}
-                disabled={busy || !previewReady}
-                className="btn-primary sm:flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
-                title={previewReady ? undefined : 'Run a preview first'}
-              >
-                {busy ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : report?.selected != null ? (
-                  `Move ${report.selected} ${report.selected === 1 ? 'customer' : 'customers'}`
-                ) : (
-                  'Move customers'
-                )}
-              </button>
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 
