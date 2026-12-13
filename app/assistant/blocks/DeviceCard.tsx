@@ -19,8 +19,9 @@ export { weekSlices } from './UptimeBlock';
  * One MikroTik, drawn like a device in a network console: a status light and its
  * name, the board and RouterOS version in mono, CPU and memory as arc gauges, people
  * online and paying, and live traffic. A router that is down says so first, with who
- * it cuts off. Used on the home screen and in answers, so a router looks the same
- * wherever it appears.
+ * it cuts off. A router that is serving customers while our remote management cannot
+ * reach it (`working`) is not down: it says so, in amber, with the date. Used on the
+ * home screen and in answers, so a router looks the same wherever it appears.
  */
 
 export interface Device {
@@ -28,7 +29,10 @@ export interface Device {
   name: string;
   /** board · RouterOS version, or the identity when it sends no report */
   model?: string | null;
-  state: 'online' | 'offline' | 'unknown';
+  /** `working`: serving customers (it calls us over the internet), remote management offline */
+  state: 'online' | 'offline' | 'unknown' | 'working';
+  /** `working` only: when remote management last reached it */
+  managementOfflineSince?: Date | null;
   /** how long it has been down, already worded ("3 h") */
   downFor?: string | null;
   cpu?: number | null;
@@ -178,9 +182,10 @@ export function DeviceCard({ d, actions, onOpen, onPeople, onCustomers, onPort }
   const t = useT();
   const [box, seen] = useInView<HTMLLIElement>({ threshold: 0.12, rootMargin: '0px 0px -4% 0px' });
   const down = d.state === 'offline';
+  const working = d.state === 'working';
   // an old status is said as old: never a live green light for a router nobody checked lately
   const stale = !!d.stale;
-  const tone: Tone = stale ? 'warn' : down ? 'bad' : d.state === 'online' ? 'good' : 'muted';
+  const tone: Tone = stale || working ? 'warn' : down ? 'bad' : d.state === 'online' ? 'good' : 'muted';
   const gauges = typeof d.cpu === 'number' || typeof d.memory === 'number';
   const online = (d.hotspot ?? 0) + (d.pppoe ?? 0);
   const hasOnline = typeof d.hotspot === 'number' || typeof d.pppoe === 'number';
@@ -196,11 +201,19 @@ export function DeviceCard({ d, actions, onOpen, onPeople, onCustomers, onPort }
     <li ref={box} className={`@container ai-card ai-reveal relative flex min-w-0 list-none flex-col overflow-hidden ${seen ? 'is-in' : ''} ${down ? '!border-bad/35' : ''}`}>
       {down ? <span aria-hidden className="absolute inset-x-0 top-0 h-[2px]" style={{ background: `linear-gradient(90deg, ${toneColor('bad')}, transparent 85%)` }} /> : null}
       <div className="flex items-start gap-3 px-4 pt-4">
-        <span className="mt-[7px]"><Led tone={stale ? 'muted' : down ? 'bad' : d.state === 'online' ? 'live' : 'muted'} blink={down && !stale} /></span>
+        <span className="mt-[7px]"><Led tone={stale ? 'muted' : down ? 'bad' : working ? 'warn' : d.state === 'online' ? 'live' : 'muted'} blink={down && !stale} /></span>
         {onOpen ? <button type="button" onClick={onOpen} className="group flex min-w-0 flex-1 text-left">{name}</button> : name}
         <Pill tone={tone}>{stale ? (d.checkedAgo ? t('Checked {ago} ago', { ago: d.checkedAgo }) : t('Not checked lately'))
-          : down ? (d.downFor ? `${t('Down')} ${d.downFor}` : t('Offline')) : d.state === 'online' ? t('Online') : t('Not checked')}</Pill>
+          : down ? (d.downFor ? `${t('Down')} ${d.downFor}` : t('Offline')) : working ? t('Working')
+          : d.state === 'online' ? t('Online') : t('Not checked')}</Pill>
       </div>
+      {working && !stale ? (
+        <p className="mx-4 mt-2.5 rounded-[9px] border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[12px] leading-snug text-ink-2">
+          {d.managementOfflineSince
+            ? t('Working — remote management offline since {time} EAT', { time: eatTime(d.managementOfflineSince) })
+            : t('Working — remote management offline')}
+        </p>
+      ) : null}
       {stale ? (
         <p className="mx-4 mt-2.5 rounded-[9px] border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[12px] leading-snug text-ink-2">
           {t('Last known: {state}', { state: down ? t('offline') : t('online') })}{d.checkedAt ? ` · ${t('checked {time} EAT', { time: eatTime(d.checkedAt) })}` : ''}
