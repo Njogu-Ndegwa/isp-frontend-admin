@@ -1046,37 +1046,29 @@ nav[class*="fixed bottom-0"]:has(.fixed) {
   contain: none !important;
 }
 
-/* Kept in its own rule on purpose: the CSS optimizer merges transform +
-   translate/scale/rotate declared together into a single identity
-   `transform: translate3d(0,0,0) ...` - which itself traps fixed children. */
-.card:has(.fixed),
-.card-glass:has(.fixed),
-.card-highlight:has(.fixed),
-.mobile-card:has(.fixed),
-.chart-bar:has(.fixed),
-[class*="animate-"]:has(.fixed),
-[class*="count-up"]:has(.fixed),
-[class*="translate-"]:not(.fixed):has(.fixed),
-[class*="scale-"]:not(.fixed):has(.fixed),
-[class*="blur"]:not(.fixed):has(.fixed),
-[class*="transform"]:not(.fixed):has(.fixed),
-[class*="will-change"]:not(.fixed):has(.fixed),
-nav[class*="fixed bottom-0"]:has(.fixed) {
-  translate: none !important;
-}
-
-.card:has(.fixed),
-.card-glass:has(.fixed),
-.card-highlight:has(.fixed),
-.mobile-card:has(.fixed),
-.chart-bar:has(.fixed),
-[class*="animate-"]:has(.fixed),
-[class*="count-up"]:has(.fixed),
-[class*="translate-"]:not(.fixed):has(.fixed),
-[class*="scale-"]:not(.fixed):has(.fixed),
-[class*="blur"]:not(.fixed):has(.fixed),
-[class*="transform"]:not(.fixed):has(.fixed),
-[class*="will-change"]:not(.fixed):has(.fixed),
-nav[class*="fixed bottom-0"]:has(.fixed) {
-  scale: none !important;
+/* translate/scale (Tailwind v4's hover:-translate-y-*, scale-*) must be reset
+   too, but NOT in a rule the CSS optimizer can merge with the one above:
+   lightningcss folds `transform:none; translate:none; scale:none` on the same
+   selector into `transform: translate(0,0) scale(1)` - a non-none transform,
+   which itself traps fixed children. Separate rules with identical selectors
+   are merged too (that shipped, and clipped the customer-page Activate dialog
+   on phones, 2026-12-12). The @supports block is never merged, so the
+   compiled CSS keeps `transform:none`. Check .next/static after changing. */
+@supports (translate: none) {
+  .card:has(.fixed),
+  .card-glass:has(.fixed),
+  .card-highlight:has(.fixed),
+  .mobile-card:has(.fixed),
+  .chart-bar:has(.fixed),
+  [class*="animate-"]:has(.fixed),
+  [class*="count-up"]:has(.fixed),
+  [class*="translate-"]:not(.fixed):has(.fixed),
+  [class*="scale-"]:not(.fixed):has(.fixed),
+  [class*="blur"]:not(.fixed):has(.fixed),
+  [class*="transform"]:not(.fixed):has(.fixed),
+  [class*="will-change"]:not(.fixed):has(.fixed),
+  nav[class*="fixed bottom-0"]:has(.fixed) {
+    translate: none !important;
+    scale: none !important;
+  }
 }

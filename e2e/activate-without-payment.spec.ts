@@ -63,6 +63,8 @@ async function setup(page: Page, user: Record<string, unknown>, activations: Rec
     if (path.endsWith('/usage/timeline')) {
       return json(route, { points: [], total_mb: 0, window_start: '2026-10-01', window_end: '2026-10-13', granularity: 'day' });
     }
+    if (path.includes('/installation-charges')) return json(route, { charges: [], next_offset: null, can_create: false });
+    if (path.endsWith('/payment-methods')) return json(route, []);
     if (path.endsWith('/customers/302')) return json(route, rows[1]);
     if (path.endsWith('/customers/active') || path.endsWith('/customers')) {
       const list = path.endsWith('/active') ? [] : rows;
