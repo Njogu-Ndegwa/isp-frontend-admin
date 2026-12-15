@@ -5861,6 +5861,46 @@ export interface B2BTransaction {
   transaction_id: string | null;
   created_at: string;
   completed_at: string | null;
+  reversal_receipt?: string | null;
+  reversal_amount?: number | null;
+  reversed_at?: string | null;
+}
+
+/** One reversal found on an uploaded M-Pesa org statement. */
+export interface PayoutReversalResult {
+  reversal_receipt: string;
+  original_receipt: string;
+  statement_amount: number | null;
+  statement_charge_refund: number;
+  other_party: string | null;
+  completion_time: string | null;
+  reason_type: string | null;
+  outcome:
+    | 'matched'
+    | 'applied'
+    | 'already_reversed'
+    | 'not_found'
+    | 'not_completed'
+    | 'amount_mismatch'
+    | 'party_mismatch'
+    | 'no_principal_row'
+    | 'receipt_conflict';
+  message: string;
+  b2b_transaction_id: number | null;
+  reseller_id: number | null;
+  reseller_name: string | null;
+  recorded_net_amount: number | null;
+  requeued_amount: number | null;
+}
+
+export interface PayoutReversalUploadResponse {
+  applied: boolean;
+  reversals_found: number;
+  counts: Record<string, number>;
+  to_apply: number;
+  needs_review: number;
+  requeued_total: number;
+  results: PayoutReversalResult[];
 }
 
 export interface B2BTransactionsResponse {

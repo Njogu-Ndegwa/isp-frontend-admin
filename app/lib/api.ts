@@ -299,6 +299,7 @@ import {
   SendToBankRequest,
   SendToBankResponse,
   B2BTransactionsResponse,
+  PayoutReversalUploadResponse,
   UnmatchedPayment,
   AttributePaymentRequest,
   AttributePaymentResponse,
@@ -4644,6 +4645,25 @@ class ApiClient {
       headers: this.getHeaders(),
     });
     return this.handleResponse<B2BTransactionsResponse>(response);
+  }
+
+  /** Upload the M-Pesa org statement (.xls) to find reseller payouts the
+   *  receiving paybill/till reversed. apply=false is a dry run; apply=true
+   *  marks them reversed and re-owes the amount for the next normal payout.
+   *  Never sends money. */
+  async uploadPayoutReversalStatement(file: File, apply: boolean): Promise<PayoutReversalUploadResponse> {
+    if (this.isDemoMode()) this.demoBlock();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('apply', apply ? 'true' : 'false');
+    const headers = this.getHeaders() as Record<string, string>;
+    delete headers['Content-Type'];
+    const response = await fetch(`${BASE_URL}/admin/b2b-transactions/reversals/statement`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    return this.handleResponse<PayoutReversalUploadResponse>(response);
   }
 
   // ─── C2B Paybill ──────────────────────────────────────────────────
